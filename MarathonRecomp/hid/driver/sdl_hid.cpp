@@ -152,6 +152,9 @@ Controller* g_activeController;
 
 inline Controller* EnsureController(uint32_t dwUserIndex)
 {
+    if (dwUserIndex >= g_controllers.size())
+        return nullptr;
+
     if (!g_controllers[dwUserIndex].controller)
         return nullptr;
 
@@ -378,14 +381,16 @@ uint32_t hid::GetState(uint32_t dwUserIndex, XAMINPUT_STATE* pState)
     if (!pState)
         return ERROR_BAD_ARGUMENTS;
 
+    auto* controller = EnsureController(dwUserIndex);
+
+    if (!controller)
+        return ERROR_DEVICE_NOT_CONNECTED;
+
     memset(pState, 0, sizeof(*pState));
 
     pState->dwPacketNumber = packet++;
 
-    if (!g_activeController)
-        return ERROR_DEVICE_NOT_CONNECTED;
-
-    pState->Gamepad = g_activeController->state;
+    pState->Gamepad = controller->state;
 
     return ERROR_SUCCESS;
 }
@@ -395,10 +400,12 @@ uint32_t hid::SetState(uint32_t dwUserIndex, XAMINPUT_VIBRATION* pVibration)
     if (!pVibration)
         return ERROR_BAD_ARGUMENTS;
 
-    if (!g_activeController)
+    auto* controller = EnsureController(dwUserIndex);
+
+    if (!controller)
         return ERROR_DEVICE_NOT_CONNECTED;
 
-    g_activeController->SetVibration(*pVibration);
+    controller->SetVibration(*pVibration);
 
     return ERROR_SUCCESS;
 }
@@ -408,7 +415,9 @@ uint32_t hid::GetCapabilities(uint32_t dwUserIndex, XAMINPUT_CAPABILITIES* pCaps
     if (!pCaps)
         return ERROR_BAD_ARGUMENTS;
 
-    if (!g_activeController)
+    auto* controller = EnsureController(dwUserIndex);
+
+    if (!controller)
         return ERROR_DEVICE_NOT_CONNECTED;
 
     memset(pCaps, 0, sizeof(*pCaps));
@@ -416,8 +425,8 @@ uint32_t hid::GetCapabilities(uint32_t dwUserIndex, XAMINPUT_CAPABILITIES* pCaps
     pCaps->Type = XAMINPUT_DEVTYPE_GAMEPAD;
     pCaps->SubType = XAMINPUT_DEVSUBTYPE_GAMEPAD; // TODO: other types?
     pCaps->Flags = 0;
-    pCaps->Gamepad = g_activeController->state;
-    pCaps->Vibration = g_activeController->vibration;
+    pCaps->Gamepad = controller->state;
+    pCaps->Vibration = controller->vibration;
 
     return ERROR_SUCCESS;
 }

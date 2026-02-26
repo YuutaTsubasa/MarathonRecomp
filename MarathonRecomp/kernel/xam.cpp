@@ -403,7 +403,7 @@ uint32_t XamContentGetDeviceData(uint32_t DeviceID, XDEVICE_DATA* pDeviceData)
 
 uint32_t XamInputGetCapabilities(uint32_t unk, uint32_t userIndex, uint32_t flags, XAMINPUT_CAPABILITIES* caps)
 {
-    if (userIndex != 0)
+    if (userIndex >= 4)
         return ERROR_NO_SUCH_USER;
 
     uint32_t result = hid::GetCapabilities(userIndex, caps);
@@ -425,7 +425,7 @@ uint32_t XamInputGetCapabilities(uint32_t unk, uint32_t userIndex, uint32_t flag
 
 uint32_t XamInputGetState(uint32_t userIndex, uint32_t flags, XAMINPUT_STATE* state)
 {
-    if (userIndex != 0)
+    if (userIndex >= 4)
         return ERROR_NO_SUCH_USER;
 
     memset(state, 0, sizeof(*state));
@@ -435,7 +435,8 @@ uint32_t XamInputGetState(uint32_t userIndex, uint32_t flags, XAMINPUT_STATE* st
 
     auto keyboardState = SDL_GetKeyboardState(NULL);
 
-    if (GameWindow::s_isFocused && !keyboardState[SDL_SCANCODE_LALT])
+    // Keyboard controls map to player 1 only.
+    if (userIndex == 0 && GameWindow::s_isFocused && !keyboardState[SDL_SCANCODE_LALT])
     {
         if (keyboardState[Config::Key_LeftStickUp])
             state->Gamepad.sThumbLY = 32767;
@@ -514,7 +515,7 @@ uint32_t XamInputGetState(uint32_t userIndex, uint32_t flags, XAMINPUT_STATE* st
 
 uint32_t XamInputSetState(uint32_t userIndex, uint32_t flags, XAMINPUT_VIBRATION* vibration)
 {
-    if (userIndex != 0)
+    if (userIndex >= 4)
         return ERROR_NO_SUCH_USER;
 
     if (!hid::IsInputDeviceController())
